@@ -777,7 +777,8 @@ async function syncNow() {
 
 // ── UTILS ─────────────────────────────────────────────────────────
 function today(){ const d=new Date(); return d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
-function todayKey(){ return new Date().toISOString().slice(0,10); }
+function localISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayKey(){ return localISO(new Date()); }
 
 // Devuelve el badge de día para mostrar junto al título
 // planDate: Date del día que se está editando (por defecto hoy)
@@ -867,7 +868,7 @@ function diffDays(start,end){
 }
 
 function vacStatus(v){
-  const today=new Date().toISOString().slice(0,10);
+  const today=localISO(new Date());
   if(v.end<today) return 'past';
   if(v.start<=today && v.end>=today) return 'active';
   return 'future';
@@ -955,7 +956,7 @@ function deleteVacEntry(id){
 function renderVacaciones(){
   populateVacPersonSelect();
   const wrap=document.getElementById('vac-list-wrap'); if(!wrap) return;
-  const today=new Date().toISOString().slice(0,10);
+  const today=localISO(new Date());
 
   if(!vacaciones.length){
     wrap.innerHTML=`<div class="vac-empty">🌴 No hay vacaciones registradas.<br><span style="font-size:10px;color:#aaa">Usa el botón "+ Añadir vacaciones" para registrar períodos.</span></div>`;
@@ -1059,9 +1060,9 @@ function getWeekDays(offset){
 }
 
 function fmtDate(d){ return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}); }
-function fmtDateKey(d){ return d.toISOString().slice(0,10); }
+function fmtDateKey(d){ return localISO(d); }
 function dayName(d){ return d.toLocaleDateString('es-ES',{weekday:'long'}); }
-function isToday(d){ return fmtDateKey(d)===new Date().toISOString().slice(0,10); }
+function isToday(d){ return fmtDateKey(d)===localISO(new Date()); }
 
 function getHistForDay(dateKey){
   // Busca en kpiHistory el snapshot del día exacto
@@ -1879,7 +1880,7 @@ function collectState(){
   });
   const persons=[]; document.querySelectorAll('.person-card').forEach(c=>persons.push(c.querySelector('input').value));
   const colHeaders=[]; document.querySelectorAll('thead tr:first-child input').forEach(i=>colHeaders.push(i.value));
-  const planDateISO=_planDate.toISOString().slice(0,10);
+  const planDateISO=localISO(_planDate);
   return{tasks,persons,colHeaders,pageTitle:document.getElementById('hdr-title').value,avail:document.getElementById('avail-inp').value,kpiHistory,vacaciones,planDate:planDateISO};
 }
 
