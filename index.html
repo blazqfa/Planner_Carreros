@@ -1770,6 +1770,21 @@ function collectSnapshot(){
   return{date:todayKey(),label:today(),rows,persons,avail,totalAsgn:tA,totalMin:tM,totalQty:tQ,totalBlocks:tB,cov};
 }
 
+// Una celda de Google Sheets admite 50.000 caracteres: si el estado no cabe,
+// se descartan los días de KPI más antiguos hasta que quepa.
+const MAX_STATE_CHARS = 48000;
+function fitState(st){
+  let kh = [...(st.kpiHistory||[])].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  let out = {...st, kpiHistory: kh};
+  while (JSON.stringify(out).length > MAX_STATE_CHARS && out.kpiHistory.length > 1) {
+    const old = out.kpiHistory[out.kpiHistory.length-1];
+    out = {...out, kpiHistory: out.kpiHistory.slice(0,-1)};
+    kpiHistory = kpiHistory.filter(h => h.date !== old.date);
+    console.warn('Historial KPI recortado para caber en Sheets: se quita', old.date);
+  }
+  return out;
+}
+
 async function saveSnapshot(){
   const btn = document.getElementById('btn-guardar-kpi');
   const origHTML = btn ? btn.innerHTML : '💾 Guardar KPI';
@@ -1793,7 +1808,7 @@ async function saveSnapshot(){
     // Enviamos KPI y estado completo (sin fullState en el historial para evitar payload enorme)
     const stateToSend = collectState();
     const cleanHistory = (stateToSend.kpiHistory||[]).map(h=>{ const {fullState,...r}=h; return r; });
-    const stateClean = {...stateToSend, kpiHistory: cleanHistory};
+    const stateClean = fitState({...stateToSend, kpiHistory: cleanHistory});
 
     await gsCall('saveKPI', {snap: {...snap, fullState: undefined}});
     await gsCall('saveState', {state: stateClean});
@@ -1925,12 +1940,12 @@ async function saveToSheets(){
   _setSyncStatus('saving');
   try {
     const state=collectState();
-    const stateToSend={
+    const stateToSend=fitState({
       ...state,
       kpiHistory:(state.kpiHistory||[]).map(h=>{
         const {fullState,...rest}=h; return rest;
       })
-    };
+    });
     const body=JSON.stringify(stateToSend);
     if(body===_lastHash){ _setSyncStatus('saved'); _isSaving=false; return; }
     await gsCall('saveState',{state:stateToSend});
